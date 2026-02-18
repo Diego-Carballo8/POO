@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Abarrotes La Esquina</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+
+<!-- ========== AUTH ========== -->
+<section id="auth-section">
+  <div style="width:100%;max-width:420px;padding:16px;">
+    <div class="auth-logo">
+      <span>LA <span style="color:var(--accent2)">ESQUINA</span></span>
+      <small>Abarrotes — Control de Inventario</small>
+    </div>
+    <div class="auth-box">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')">Iniciar Sesión</button>
+        <button class="auth-tab" onclick="switchTab('register')">Registrarse</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="login-panel" class="auth-form">
+        <div class="form-group">
+          <label>Nombre de usuario</label>
+          <input type="text" id="l-nombre"/>
+        </div>
+        <div class="form-group">
+          <label>Contraseña</label>
+          <input type="password" id="l-password" onkeydown="if(event.key==='Enter') doLogin()"/>
+        </div>
+        <button class="btn-primary" onclick="doLogin()">ENTRAR</button>
+        <div id="login-msg" class="auth-msg"></div>
+      </div>
+
+      <!-- REGISTER -->
+      <div id="register-panel" class="auth-form" style="display:none">
+        <div class="form-group">
+          <label>Nombre</label>
+          <input type="text" id="r-nombre"/>
+        </div>
+        <div class="form-group">
+          <label>Rol</label>
+          <select id="r-rol">
+            <option value="">— Selecciona un rol —</option>
+            <option value="empleado">Empleado</option>
+            <option value="proveedor">Proveedor</option>
+            <option value="supervisor">Supervisor</option>
+            <option value="admin">Administrador</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Contraseña</label>
+          <input type="password" id="r-password"/>
+        </div>
+        <button class="btn-primary" onclick="doRegister()">CREAR CUENTA</button>
+        <div id="register-msg" class="auth-msg"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== APP ========== -->
+<section id="app-section">
+  <div class="topbar">
+    <div class="topbar-brand">LA <span>ESQUINA</span></div>
+    <div class="topbar-right">
+      <div class="user-chip">
+        <div class="user-avatar" id="user-avatar">?</div>
+        <div class="user-info">
+          <strong id="user-name-display">—</strong>
+          <small id="user-role-display">—</small>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">✕ Salir</button>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <h1 class="section-title">Panel de Control</h1>
+    <p class="section-sub">Selecciona un módulo para gestionar</p>
+    <div class="cards-grid" id="cards-grid"></div>
+  </div>
+</section>
+
+<!-- ========== MODAL PRODUCTOS ========== -->
+<div class="modal-overlay" id="modal-productos">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📦 PRODUCTOS</h2>
+      <button class="modal-close" onclick="closeModal('modal-productos')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-actions">
+        <button class="btn-add" onclick="toggleForm('form-producto')">+ Agregar Producto</button>
+      </div>
+      <div class="sub-form" id="form-producto">
+        <h4>Nuevo Producto</h4>
+        <div class="form-row">
+          <div class="form-group"><label>Nombre</label><input type="text" id="p-nombre"/></div>
+          <div class="form-group">
+            <label>Categoría</label>
+            <select id="p-categoria">
+              <option>Granos y Cereales</option>
+              <option>Lácteos</option>
+              <option>Bebidas</option>
+              <option>Enlatados</option>
+              <option>Limpieza</option>
+              <option>Snacks</option>
+              <option>Otro</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Precio ($)</label><input type="number" id="p-precio" min="0" step="0.01"/></div>
+          <div class="form-group"><label>Stock inicial</label><input type="number" id="p-stock" min="0"/></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-save" onclick="saveProducto()">Guardar</button>
+          <button class="btn-cancel" onclick="toggleForm('form-producto')">Cancelar</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#ID</th><th>Nombre</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Acciones</th></tr></thead>
+          <tbody id="tbody-productos"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL PROVEEDORES ========== -->
+<div class="modal-overlay" id="modal-proveedores">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>🚚 PROVEEDORES</h2>
+      <button class="modal-close" onclick="closeModal('modal-proveedores')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-actions">
+        <button class="btn-add" onclick="toggleForm('form-proveedor')">+ Agregar Proveedor</button>
+      </div>
+      <div class="sub-form" id="form-proveedor">
+        <h4>Nuevo Proveedor</h4>
+        <div class="form-row">
+          <div class="form-group"><label>Nombre / Empresa</label><input type="text" id="pv-nombre"/></div>
+          <div class="form-group"><label>Teléfono</label><input type="tel" id="pv-tel"/></div>
+          <div class="form-group"><label>Correo electrónico</label><input type="email" id="pv-email"/></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-save" onclick="saveProveedor()">Guardar</button>
+          <button class="btn-cancel" onclick="toggleForm('form-proveedor')">Cancelar</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#ID</th><th>Nombre</th><th>Teléfono</th><th>Correo</th><th>Acciones</th></tr></thead>
+          <tbody id="tbody-proveedores"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL INVENTARIO ========== -->
+<div class="modal-overlay" id="modal-inventario">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📋 INVENTARIO</h2>
+      <button class="modal-close" onclick="closeModal('modal-inventario')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-actions">
+        <button class="btn-add" onclick="toggleForm('form-inventario')">+ Agregar Registro</button>
+      </div>
+      <div class="sub-form" id="form-inventario">
+        <h4>Nuevo Registro de Inventario</h4>
+        <div class="form-row">
+          <div class="form-group"><label>ID Producto</label><input type="text" id="inv-idprod"/></div>
+          <div class="form-group"><label>Stock Actual</label><input type="number" id="inv-actual" min="0"/></div>
+          <div class="form-group"><label>Stock Mínimo</label><input type="number" id="inv-minimo" min="0"/></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-save" onclick="saveInventario()">Guardar</button>
+          <button class="btn-cancel" onclick="toggleForm('form-inventario')">Cancelar</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#ID</th><th>ID Producto</th><th>Stock Actual</th><th>Stock Mínimo</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody id="tbody-inventario"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL MOVIMIENTOS ========== -->
+<div class="modal-overlay" id="modal-movimientos">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>🔄 MOVIMIENTOS DE INVENTARIO</h2>
+      <button class="modal-close" onclick="closeModal('modal-movimientos')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-actions">
+        <button class="btn-add" onclick="toggleForm('form-movimiento')">+ Registrar Movimiento</button>
+      </div>
+      <div class="sub-form" id="form-movimiento">
+        <h4>Nuevo Movimiento</h4>
+        <div class="form-row">
+          <div class="form-group"><label>Fecha</label><input type="datetime-local" id="mv-fecha"/></div>
+          <div class="form-group">
+            <label>Tipo</label>
+            <select id="mv-tipo">
+              <option value="entrada">Entrada</option>
+              <option value="salida">Salida</option>
+              <option value="ajuste">Ajuste</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Cantidad</label><input type="number" id="mv-cantidad" min="1"/></div>
+          <div class="form-group"><label>ID Producto</label><input type="text" id="mv-idprod"/></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-save" onclick="saveMovimiento()">Guardar</button>
+          <button class="btn-cancel" onclick="toggleForm('form-movimiento')">Cancelar</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#ID</th><th>Fecha</th><th>Tipo</th><th>Cantidad</th><th>ID Producto</th><th>Acciones</th></tr></thead>
+          <tbody id="tbody-movimientos"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL COMPRAS ========== -->
+<div class="modal-overlay" id="modal-compras">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📥 COMPRAS</h2>
+      <button class="modal-close" onclick="closeModal('modal-compras')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-actions">
+        <button class="btn-add" onclick="toggleForm('form-compra')">+ Registrar Compra</button>
+      </div>
+      <div class="sub-form" id="form-compra">
+        <h4>Nueva Compra</h4>
+        <div class="form-row">
+          <div class="form-group"><label>Fecha</label><input type="datetime-local" id="cp-fecha"/></div>
+          <div class="form-group"><label>ID Producto</label><input type="text" id="cp-idprod"/></div>
+          <div class="form-group"><label>Cantidad</label><input type="number" id="cp-cantidad" min="1"/></div>
+          <div class="form-group"><label>Precio Unitario ($)</label><input type="number" id="cp-precio" min="0" step="0.01"/></div>
+          <div class="form-group"><label>ID Proveedor</label><input type="text" id="cp-idprov"/></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-save" onclick="saveCompra()">Guardar</button>
+          <button class="btn-cancel" onclick="toggleForm('form-compra')">Cancelar</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#ID</th><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Precio Unit.</th><th>Total</th><th>Proveedor</th></tr></thead>
+          <tbody id="tbody-compras"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL REPORTES ========== -->
+<div class="modal-overlay" id="modal-reportes">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📊 REPORTES</h2>
+      <button class="modal-close" onclick="closeModal('modal-reportes')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-actions">
+        <button class="btn-primary" onclick="loadReporteMasVendidos()">📈 Productos Más Vendidos</button>
+        <button class="btn-primary" onclick="loadReporteInventario()">📦 Resumen Inventario</button>
+      </div>
+      <div class="table-wrap">
+        <h4 id="reporte-titulo" style="text-align:center; margin-top:10px;">Selecciona un reporte</h4>
+        <table id="tabla-reporte" style="display:none;">
+          <thead id="thead-reporte"></thead>
+          <tbody id="tbody-reporte"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL VENTAS ========== -->
+<div class="modal-overlay" id="modal-ventas">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>💰 VENTAS</h2>
+      <button class="modal-close" onclick="closeModal('modal-ventas')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-actions">
+        <button class="btn-add" onclick="toggleForm('form-venta')">+ Registrar Venta</button>
+      </div>
+      <div class="sub-form" id="form-venta">
+        <h4>Nueva Venta</h4>
+        <div class="form-row">
+          <div class="form-group"><label>Fecha</label><input type="datetime-local" id="vt-fecha"/></div>
+          <div class="form-group"><label>ID Producto</label><input type="text" id="vt-idprod"/></div>
+          <div class="form-group"><label>Cantidad</label><input type="number" id="vt-cantidad" min="1"/></div>
+          <div class="form-group"><label>Total ($)</label><input type="number" id="vt-total" min="0" step="0.01"/></div>
+          <div class="form-group"><label>ID Usuario</label><input type="text" id="vt-idusr"/></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-save" onclick="saveVenta()">Guardar</button>
+          <button class="btn-cancel" onclick="toggleForm('form-venta')">Cancelar</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#ID</th><th>Fecha</th><th>Total</th><th>ID Usuario</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody id="tbody-ventas"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="scripts.js"></script>
+</body>
+</html>
